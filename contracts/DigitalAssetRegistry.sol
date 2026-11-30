@@ -129,7 +129,16 @@ contract DigitalAssetRegistry {
         address previousOwner = assets[_assetId].owner;
         assets[_assetId].owner = _newOwner;
         assets[_assetId].status = AssetStatus.TRANSFERRED;
-        
+
+        // Remove the asset from the previous owner's list (swap with the last entry, then pop).
+        uint256[] storage previous = ownerAssets[previousOwner];
+        for (uint256 i = 0; i < previous.length; i++) {
+            if (previous[i] == _assetId) {
+                previous[i] = previous[previous.length - 1];
+                previous.pop();
+                break;
+            }
+        }
         ownerAssets[_newOwner].push(_assetId);
         
         emit OwnershipTransferred(_assetId, previousOwner, _newOwner, block.timestamp);

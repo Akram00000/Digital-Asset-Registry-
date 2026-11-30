@@ -21,40 +21,23 @@ The **Digital Asset Registry** is a decentralized application (DApp) designed to
 -   **Frontend**: React.js, TailwindCSS, Ethers.js
 -   **Development Framework**: Hardhat
 
-## Getting Started
+## Run it
 
-### Prerequisites
--   Node.js (v14+)
--   MetaMask Browser Extension
+One command starts a local Hardhat chain, deploys the contract (its address is written to the frontend automatically) and opens the dashboard:
 
-### Installation & Setup
-
-1.  **Start Local Blockchain**
-    ```bash
-    npx hardhat node
-    ```
-    *Keep this terminal running.*
-
-2.  **Deploy Smart Contract**
-    Open a new terminal and run:
-    ```bash
-    npx hardhat run scripts/deploy_local.js --network localhost
-    ```
-    *Copy the deployed contract address.*
-
-3.  **Configure Frontend**
-    -   Open `asset-registry-frontend/src/App.js`.
-    -   Update `CONTRACT_ADDRESS` with your new deployment address.
-
-4.  **Launch Application**
-    ```bash
-    cd asset-registry-frontend
-    npm start
-    ```
-    Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
-
-## Testing
-To run the automated smart contract tests:
 ```bash
-npx hardhat test tests/DigitalAssetRegistry.test.js
+npm install          # also installs the frontend
+npm run demo         # chain on :8545, dashboard on http://localhost:3000
 ```
+
+No wallet extension is needed: pick a **demo account** in the header (Hardhat's public development accounts, which only hold fake ETH on the local chain) and switch between them to try transfers and access grants. MetaMask still works: connect it to `http://127.0.0.1:8545` (chain id 31337).
+
+Single port, as in production: `npx hardhat node`, then `npm run deploy && npm run build && npm run serve` (dashboard and `/rpc` proxy on http://localhost:8080). With Docker: `docker build -t asset-registry . && docker run -p 7860:7860 asset-registry`.
+
+## Tests
+
+```bash
+npm test
+```
+
+Registration, ownership transfer (the asset now also leaves the previous owner's list), access grants with expiry and revocation, usage records and permission checks.

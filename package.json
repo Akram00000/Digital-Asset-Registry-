@@ -1,6 +1,16 @@
 {
-  "dependencies": {
-    "lucide-react": "^0.562.0"
+  "name": "digital-asset-registry",
+  "private": true,
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test tests/DigitalAssetRegistry.test.js",
+    "node": "hardhat node",
+    "deploy": "hardhat run scripts/deploy_local.js --network localhost",
+    "frontend": "npm --prefix asset-registry-frontend start",
+    "build": "npm --prefix asset-registry-frontend run build",
+    "serve": "node server.js",
+    "demo": "concurrently -k -n chain,deploy,web -c blue,magenta,green \"hardhat node\" \"wait-on tcp:127.0.0.1:8545 && npm run deploy\" \"wait-on tcp:127.0.0.1:8545 && npm run frontend\"",
+    "postinstall": "npm --prefix asset-registry-frontend install"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "^2.1.0",
@@ -10,6 +20,11 @@
     "ethers": "^6.16.0",
     "hardhat": "^2.28.2",
     "hardhat-gas-reporter": "^2.3.0",
-    "solidity-coverage": "^0.8.17"
+    "solidity-coverage": "^0.8.17",
+    "concurrently": "^9.1.0",
+    "wait-on": "^8.0.1"
+  },
+  "dependencies": {
+    "lucide-react": "^0.562.0"
   }
 }

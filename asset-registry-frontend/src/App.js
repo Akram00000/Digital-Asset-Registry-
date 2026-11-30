@@ -1,8 +1,18 @@
 import React, { useState, useEffect } from 'react';
+import deployment from './contract.json';
 import { AlertCircle, CheckCircle, Database, Brain, FileText, Code, Calendar, User, Key, Clock, Share2, Shield } from 'lucide-react';
 import { ethers } from 'ethers';
 
-const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+// Written by scripts/deploy_local.js; the default is the first deployment on a fresh Hardhat node.
+const CONTRACT_ADDRESS = deployment.address;
+// JSON-RPC endpoint of the chain used in demo-wallet mode (the Hardhat node, or /rpc when served by server.js).
+const RPC_URL = process.env.REACT_APP_RPC_URL || (window.location.port === '3000' ? 'http://127.0.0.1:8545' : `${window.location.origin}/rpc`);
+// Hardhat's well-known development accounts: public test keys that only hold fake ETH on a local chain.
+const DEMO_ACCOUNTS = [
+  { label: 'Researcher (account #0)', key: '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80' },
+  { label: 'Lab partner (account #1)', key: '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d' },
+  { label: 'Student (account #2)', key: '0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a' },
+];
 const CONTRACT_ABI = [
   "function registerAsset(string name, string description, uint8 assetType, string ipfsHash) returns (uint256)",
   "function transferOwnership(uint256 assetId, address newOwner)",
@@ -62,6 +72,8 @@ export default function DigitalAssetRegistry() {
     duration: '30'
   });
 
+  const [demoIndex, setDemoIndex] = useState(null);
+
   const [usageForm, setUsageForm] = useState({
     assetId: '',
     purpose: ''
@@ -73,7 +85,7 @@ export default function DigitalAssetRegistry() {
         console.log('MetaMask detected:', ethereum);
         checkIfWalletIsConnected();
       } else {
-        setMessage({ type: 'error', text: 'Please install MetaMask!' });
+        setMessage({ type: 'info', text: 'No browser wallet found: pick a demo account to use the local chain.' });
       }
     }
   }, []);
@@ -120,6 +132,24 @@ export default function DigitalAssetRegistry() {
       setMessage({ type: 'success', text: 'Wallet connected successfully!' });
     } catch (error) {
       setMessage({ type: 'error', text: 'Failed to connect wallet' });
+    }
+  };
+
+  // Demo wallet: signs with a Hardhat test account directly, no browser extension needed.
+  const connectDemo = async (index) => {
+    try {
+      const provider = new ethers.JsonRpcProvider(RPC_URL);
+      const wallet = new ethers.Wallet(DEMO_ACCOUNTS[index].key, provider);
+      if ((await provider.getCode(CONTRACT_ADDRESS)) === '0x') {
+        setMessage({ type: 'error', text: 'The registry contract is not deployed on this chain. Run `npm run deploy`.' });
+        return;
+      }
+      setContract(new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, wallet));
+      setAccount(wallet.address);
+      setDemoIndex(index);
+      setMessage({ type: 'success', text: `Signed in as ${DEMO_ACCOUNTS[index].label}` });
+    } catch (error) {
+      setMessage({ type: 'error', text: `Cannot reach the local chain at ${RPC_URL}. Start it with \`npm run demo\`.` });
     }
   };
 
@@ -268,25 +298,39 @@ export default function DigitalAssetRegistry() {
                 <p className="text-gray-600">Blockchain-based asset management & ownership tracking</p>
               </div>
             </div>
-            {!account ? (
-              <button
-                onClick={connectWallet}
-                className="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg transition-all"
-              >
-                Connect Wallet
-              </button>
-            ) : (
-              <div className="bg-gradient-to-r from-blue-50 to-purple-50 px-4 py-2 rounded-xl">
-                <p className="text-sm text-gray-600">Connected</p>
-                <p className="font-mono text-sm text-gray-800">{account.slice(0, 6)}...{account.slice(-4)}</p>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {!account && window.ethereum && (
+                <button
+                  onClick={connectWallet}
+                  className="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg transition-all"
+                >
+                  Connect Wallet
+                </button>
+              )}
+              {(!account || demoIndex !== null) && (
+                <select
+                  value={demoIndex ?? ''}
+                  onChange={(e) => e.target.value !== '' && connectDemo(Number(e.target.value))}
+                  className="border border-gray-300 rounded-xl px-3 py-3 text-sm bg-white"
+                  aria-label="Demo account"
+                >
+                  <option value="">{account ? 'Switch demo account' : 'Use a demo account'}</option>
+                  {DEMO_ACCOUNTS.map((a, i) => <option key={a.key} value={i}>{a.label}</option>)}
+                </select>
+              )}
+              {account && (
+                <div className="bg-gradient-to-r from-blue-50 to-purple-50 px-4 py-2 rounded-xl">
+                  <p className="text-sm text-gray-600">{demoIndex !== null ? DEMO_ACCOUNTS[demoIndex].label : 'Connected'}</p>
+                  <p className="font-mono text-sm text-gray-800" title={account}>{account.slice(0, 6)}...{account.slice(-4)}</p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Message Alert */}
         {message.text && (
-          <div className={`rounded-xl p-4 mb-6 flex items-center gap-3 ${message.type === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'
+          <div className={`rounded-xl p-4 mb-6 flex items-center gap-3 ${message.type === 'success' ? 'bg-green-50 text-green-800' : message.type === 'info' ? 'bg-blue-50 text-blue-800' : 'bg-red-50 text-red-800'
             }`}>
             {message.type === 'success' ? <CheckCircle className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
             <span>{message.text}</span>

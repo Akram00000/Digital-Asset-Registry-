@@ -46,4 +46,31 @@ describe("DigitalAssetRegistry", function () {
         expect(history.length).to.equal(1);
         expect(history[0].purpose).to.equal("Testing Purpose");
     });
+
+    it("Should move the asset out of the previous owner's list on transfer", async function () {
+        await registry.connect(owner).registerAsset("A", "first", 0, "QmA");
+        await registry.connect(owner).registerAsset("B", "second", 1, "QmB");
+        await registry.connect(owner).transferOwnership(1, addr1.address);
+        expect((await registry.getOwnerAssets(owner.address)).map(Number)).to.deep.equal([2]);
+        expect((await registry.getOwnerAssets(addr1.address)).map(Number)).to.deep.equal([1]);
+    });
+
+    it("Should only let the owner transfer or grant access", async function () {
+        await registry.connect(owner).registerAsset("A", "first", 0, "QmA");
+        await expect(registry.connect(addr1).transferOwnership(1, addr2.address)).to.be.revertedWith("Not asset owner");
+        await expect(registry.connect(addr1).grantAccess(1, addr2.address, 7)).to.be.revertedWith("Not asset owner");
+    });
+
+    it("Should refuse usage without access and stop access after it expires or is revoked", async function () {
+        await registry.connect(owner).registerAsset("A", "first", 0, "QmA");
+        await expect(registry.connect(addr1).recordUsage(1, "x")).to.be.revertedWith("No permission to use this asset");
+        await registry.connect(owner).grantAccess(1, addr1.address, 1);
+        await registry.connect(addr1).recordUsage(1, "analysis");
+        await ethers.provider.send("evm_increaseTime", [2 * 24 * 3600]);
+        await ethers.provider.send("evm_mine", []);
+        expect(await registry.hasActiveAccess(1, addr1.address)).to.equal(false);
+        await registry.connect(owner).grantAccess(1, addr2.address, 30);
+        await registry.connect(owner).revokeAccess(1, addr2.address);
+        await expect(registry.connect(addr2).recordUsage(1, "y")).to.be.revertedWith("No permission to use this asset");
+    });
 });

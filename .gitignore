@@ -13,3 +13,6 @@ deployments
 # Misc
 .DS_Store
 .deps
+
+# Frontend build and local deployment output
+asset-registry-frontend/build/
