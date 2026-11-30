@@ -2,9 +2,9 @@
 
 ## Demo
 
-Inspect sample registration, access, and ownership receipts without connecting a wallet.
+Register an asset, grant time-limited access and transfer ownership in an in-browser ledger, without connecting a wallet.
 
-[Open the demo on GitHub Pages](https://akram00000.github.io/project-demos/?project=asset-registry) · [Portfolio demo](https://portfolio-main-akram00000s-projects.vercel.app/demos/index.html?project=asset-registry)
+[Open the case study and interactive demo](https://portfolio-main-akram00000s-projects.vercel.app/work/asset-registry)
 
 ## Project Overview
 The **Digital Asset Registry** is a decentralized application (DApp) designed to manage the ownership and accountability of digital assets. Whether it's AI datasets, research models, or student projects, this DApp allows creators to register their work on the blockchain, granting them immutable proof of ownership.
